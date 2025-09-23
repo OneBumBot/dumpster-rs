@@ -16,7 +16,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     }
     let mut targets = target::init_deafult_targets();
     get_target_pids(&mut targets);
-    scanner::process_targets(targets);
+    scanner::process_targets(&targets);
 
     Ok(())
 }

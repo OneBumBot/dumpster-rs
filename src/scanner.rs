@@ -6,21 +6,21 @@ use std::{
     io::{BufRead, BufReader, Read, Seek, SeekFrom},
 };
 
-use regex::Regex;
+use regex::{Regex, RegexSet};
 
 
 use crate::{
-    target::Target,
+    target::{Target},
     user::*,
 };
 
-pub fn process_targets(targets: Vec<Target>) {
+pub fn process_targets(targets: &Vec<Target>) {
     if let Some(users) = get_users() {
         for target in targets {
-            for pid in target.pids {
+            for pid in &target.pids {
                 println!("Processing {} {}", target.name, pid);
                 
-                let mem_res = process_memory(pid, &users);
+                let mem_res = process_memory(*pid, &users, targets);
                 match mem_res {
                     Ok(()) => (),
                     Err(err) => println!("{}", err),
@@ -32,7 +32,7 @@ pub fn process_targets(targets: Vec<Target>) {
     }
 }
 
-pub fn process_memory(pid: i32, users: &Vec<User>) -> Result<(), String> {
+pub fn process_memory(pid: i32, users: &Vec<User>, targets: &Vec<Target>) -> Result<(), String> {
 
     let map_path = format!("/proc/{}/maps", pid);
     let mem_path = format!("/proc/{}/mem", pid);
@@ -62,7 +62,7 @@ pub fn process_memory(pid: i32, users: &Vec<User>) -> Result<(), String> {
         if !attrs.contains("rw") {
             continue;
         }
-        process_region(start, end, &mut mem_reader, users).map_err(|e| e.to_string())?;
+        process_region(start, end, &mut mem_reader, users, targets).map_err(|e| e.to_string())?;
     }
 
     Ok(())
@@ -72,7 +72,8 @@ pub fn process_region(
     start: usize,
     end: usize,
     mem_file: &mut File,
-    users: &Vec<User>
+    users: &Vec<User>,
+    targets: &Vec<Target>
 ) -> Result<(), Box<dyn Error>> {
     let size = end - start;
     if size == 0 {
@@ -96,8 +97,12 @@ pub fn process_region(
             current_string.push(byte as char);
         } else {
             if current_string.len() >= min_string_len {
-                //println!("Extracted string: {}", current_string);
+                println!("Extracted string: {}", current_string);
+
                 check_for_user_hash(users, current_string.clone());
+                for target in targets{
+                    check_for_potential_password(target.patterns.clone(), current_string.clone());
+                }
             }
             current_string.clear();
         }
@@ -105,4 +110,18 @@ pub fn process_region(
     
 
     Ok(())
+}
+
+fn check_for_potential_password(needles: Vec<&str>, line: String){
+    let set = RegexSet::new(needles).unwrap();
+
+    let matches: Vec<_> = set.matches(&line).into_iter().collect();
+
+    if matches.len() > 0{
+        println!("[+]FOUND {} MATCHES", matches.len())
+    }
+    else{
+        //println!("[-]FOUND NOTHING");
+    }
+
 }
