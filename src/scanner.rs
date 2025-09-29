@@ -112,7 +112,7 @@ pub fn process_region(
     Ok(())
 }
 
-fn check_for_potential_password(needles: Vec<&str>, line: String){
+fn check_for_potential_password(needles: Vec<String>, line: String){
     let set = RegexSet::new(needles).unwrap();
 
     let matches: Vec<_> = set.matches(&line).into_iter().collect();

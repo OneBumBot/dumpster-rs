@@ -1,43 +1,44 @@
 use std::{fs, io::Read, process::exit};
 
 use regex::Regex;
+use serde::{Deserialize, Serialize};
 
 
-#[derive(Debug, Clone)]
-pub struct Target<'a> {
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Target<> {
     pub pids: Vec<i32>,
     pub name: String,
     pub source: String,
-    pub patterns: Vec<&'a str>,
+    pub patterns: Vec<String>,
 }
 
-pub fn init_deafult_targets() -> Vec<Target<'static>> {
+pub fn init_deafult_targets() -> Vec<Target> {
     let gdpwd = Target {
         pids: Vec::new(),
         name: "gdm-password".to_string(),
         source: "[SYSTEM - GNOME]".to_string(),
-        patterns: vec![r"^_pammodutil_getpwnam_root_1$", r"^gkr_system_authtok$"],
+        patterns: vec![r"^_pammodutil_getpwnam_root_1$".to_string(), r"^gkr_system_authtok$".to_string()],
     };
 
     let gkrng = Target {
         pids: Vec::new(),
         name: "gnome-keyring-daemon".to_string(),
         source: "[SYSTEM - GNOME]".to_string(),
-        patterns: vec![r"^+libgck\\-1.so\\.0$", r"libgcrypt\\.so\\..+$"],
+        patterns: vec![r"^+libgck\\-1.so\\.0$".to_string(), r"libgcrypt\\.so\\..+$".to_string()],
     };
 
     let svftpd = Target {
         pids: Vec::new(),
         name: "svftpd".to_string(),
         source: "[SYSTEM - VSFTPD]".to_string(),
-        patterns: vec![r"^::.+\\:[0-9]{1,3}\\.[0-9]{1,3}\\.[0-9]{1,3}\\.[0-9]{1,3}$"],
+        patterns: vec![r"^::.+\\:[0-9]{1,3}\\.[0-9]{1,3}\\.[0-9]{1,3}\\.[0-9]{1,3}$".to_string()],
     };
 
     let sshd = Target {
         pids: Vec::new(),
         name: "sshd".to_string(),
         source: "[SYSTEM - SSH]".to_string(),
-        patterns: vec![r"^sudo.+"],
+        patterns: vec![r"^sudo.+".to_string()],
     };
 
     vec![gdpwd, gkrng, svftpd, sshd]
